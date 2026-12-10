@@ -129,6 +129,71 @@ class RecipeImportTests(unittest.TestCase):
         self.assertEqual(recipe.state["fluid"]["id"], "minecraft:lava")
         self.assertEqual(recipe.state["fluid_amount"], 1000)
 
+    def test_json_powergrid_magnetization_keeps_chance_outputs(self):
+        recipe = parse_recipe(
+            """
+            {
+              "type": "powergrid:magnetization",
+              "ingredients": [{"item": "create:crushed_raw_iron"}],
+              "results": [
+                {"count": 8, "id": "minecraft:iron_nugget"},
+                {"chance": 0.4, "count": 3, "id": "minecraft:iron_nugget"}
+              ]
+            }
+            """
+        )
+        self.assertEqual(recipe.module_id, "powergrid.magnetization")
+        self.assertEqual(recipe.state["inputs"][0]["id"], "create:crushed_raw_iron")
+        self.assertEqual(recipe.state["outputs"][0]["count"], 8)
+        self.assertEqual(recipe.state["outputs"][1]["chance"], 0.4)
+
+    def test_json_dndesires_fan_recipes(self):
+        expected = {
+            "seething": "dndesires.seething",
+            "sanding": "dndesires.sanding",
+            "dragon_breathing": "dndesires.dragon_breathing",
+        }
+        for recipe_type, module_id in expected.items():
+            with self.subTest(recipe_type=recipe_type):
+                recipe = parse_recipe(
+                    """{
+                      "type": "dndesires:%s",
+                      "ingredients": [{"item": "minecraft:apple"}],
+                      "results": [{"chance": 0.5, "id": "minecraft:chorus_fruit"}]
+                    }"""
+                    % recipe_type
+                )
+                self.assertEqual(recipe.module_id, module_id)
+                self.assertEqual(recipe.state["outputs"][0]["chance"], 0.5)
+
+    def test_json_item_application_splits_base_and_addition(self):
+        recipe = parse_recipe(
+            """
+            {
+              "type": "create:item_application",
+              "ingredients": [
+                {"tag": "c:stripped_logs"},
+                {"item": "create:andesite_alloy"}
+              ],
+              "results": [{"id": "create:andesite_casing"}]
+            }
+            """
+        )
+        self.assertEqual(recipe.module_id, "create.item_application")
+        self.assertEqual(recipe.state["base"]["id"], "c:stripped_logs")
+        self.assertEqual(recipe.state["addition"]["id"], "create:andesite_alloy")
+        self.assertEqual(recipe.state["outputs"][0]["id"], "create:andesite_casing")
+
+    def test_native_item_application(self):
+        recipe = parse_recipe(
+            "event.recipes.create.item_application("
+            "['create:andesite_casing'], "
+            "['#c:stripped_logs', 'create:andesite_alloy'])"
+        )
+        self.assertEqual(recipe.module_id, "create.item_application")
+        self.assertEqual(recipe.state["base"]["kind"], "tag")
+        self.assertEqual(recipe.state["addition"]["id"], "create:andesite_alloy")
+
     def test_unsupported_type_is_readable_error(self):
         with self.assertRaises(RecipeImportError) as context:
             parse_recipe('{"type": "minecraft:not_a_recipe"}')

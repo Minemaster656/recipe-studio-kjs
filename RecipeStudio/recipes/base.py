@@ -91,6 +91,10 @@ class RecipeModule:
     # Each handler ships its own small icon next to its code; do not depend on
     # the shared item catalogue for these.
     icon: Path | None = None
+    # Mods the generated recipe depends on. When set, editors show a small
+    # outlined "requires ..." plaque above their controls.
+    requires: tuple[str, ...] = ()
+    requires_icon: Path | None = None
 
     def create_editor(self, parent, ctx: EditorContext) -> RecipeEditor:
         raise NotImplementedError

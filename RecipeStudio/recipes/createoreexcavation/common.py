@@ -112,9 +112,9 @@ class VeinEditorBase(CreateEditorBase):
                 value.trace_add("write", lambda *_: self.changed())
         return entry
 
-    def _build_vein(self, parent) -> None:
+    def _build_vein(self, parent, *, offset: int = 0) -> None:
         box = ctk.CTkFrame(parent, fg_color="transparent")
-        box.grid(row=0, column=0, sticky="w", padx=22, pady=(18, 4))
+        box.grid(row=offset, column=0, sticky="w", padx=22, pady=(18, 4))
 
         head = ctk.CTkFrame(box, fg_color="transparent")
         head.grid(row=0, column=0, sticky="w")
@@ -143,7 +143,7 @@ class VeinEditorBase(CreateEditorBase):
         ).grid(row=2, column=0, sticky="w", pady=(4, 0))
 
         options = ctk.CTkFrame(parent, fg_color="transparent")
-        options.grid(row=1, column=0, sticky="w", padx=22, pady=(6, 4))
+        options.grid(row=offset + 1, column=0, sticky="w", padx=22, pady=(6, 4))
 
         _label(options, "FINITE", True).grid(row=0, column=0, sticky="w")
         ctk.CTkSegmentedButton(
@@ -218,7 +218,7 @@ class VeinEditorBase(CreateEditorBase):
             setattr(self, field, widget)
 
         biomes = ctk.CTkFrame(parent, fg_color="transparent")
-        biomes.grid(row=2, column=0, sticky="w", padx=22, pady=(2, 8))
+        biomes.grid(row=offset + 2, column=0, sticky="w", padx=22, pady=(2, 8))
         _label(biomes, "BIOME WHITELIST (comma separated, optional)", True).grid(
             row=0, column=0, sticky="w"
         )

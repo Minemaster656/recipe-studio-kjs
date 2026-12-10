@@ -43,10 +43,11 @@ class FluidVeinEditor(VeinEditorBase):
 
     def _build(self) -> None:
         self.grid_columnconfigure(0, weight=1)
-        self._build_vein(self)
+        offset = self.build_requires()
+        self._build_vein(self, offset=offset)
 
         box = ctk.CTkFrame(self, fg_color="transparent")
-        box.grid(row=3, column=0, sticky="w", padx=22, pady=(2, 16))
+        box.grid(row=offset + 3, column=0, sticky="w", padx=22, pady=(2, 16))
 
         left = ctk.CTkFrame(box, fg_color="transparent")
         left.grid(row=0, column=0, sticky="nw")
@@ -131,7 +132,7 @@ class FluidVeinEditor(VeinEditorBase):
             ),
             text_color=COLORS["text_dim"],
             font=FONT_UI_SMALL,
-        ).grid(row=4, column=0, sticky="w", padx=22, pady=(0, 10))
+        ).grid(row=offset + 4, column=0, sticky="w", padx=22, pady=(0, 10))
 
     def _output_changed(self) -> None:
         ing = self.output.ingredient
@@ -245,6 +246,8 @@ class FluidVeinModule(RecipeModule):
     category = "createoreexcavation"
     description = "Ore Excavation fluid vein + extracting recipe"
     icon = Path(__file__).parent.parent / "create" / "icons" / "water_bucket.png"
+    requires = ("Create: Ore Excavation",)
+    requires_icon = Path(__file__).with_name("icons") / "drilling_machine.png"
 
     def create_editor(self, parent, ctx: EditorContext) -> RecipeEditor:
         return FluidVeinEditor(parent, ctx, self)

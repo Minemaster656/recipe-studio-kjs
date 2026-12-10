@@ -74,6 +74,10 @@ version-aware so this can be added later without rewriting every module.
 
 ## Recipe modules
 
+Editors can declare `requires` and `requires_icon` on their module. When
+present, a small outlined plaque is rendered above the controls with the
+module icon and `requires <mod>, <mod>...`.
+
 ### Compacting
 
 - Tab icon: Create basin (`create:basin`).
@@ -105,6 +109,14 @@ version-aware so this can be added later without rewriting every module.
 - Checkbox: `keepHeldItem`.
 - Inputs: depot item + deployer held item.
 
+### Item Application
+
+- Tab icon: brass hand (`create:brass_hand`).
+- Requires: Create.
+- Layout: base depot input + applied held item, then a chance output group.
+- Native KubeJS: `event.recipes.create.item_application(results, ingredients)`.
+- JSON type: `create:item_application`, ingredients are `[base, applied]`.
+
 ### Emptying
 
 - Tab icon: Create mechanism icon (TBD: item drain / relevant Create machine).
@@ -134,6 +146,23 @@ version-aware so this can be added later without rewriting every module.
 - Input: expanding item group with counts.
 - Output: expanding chance group.
 - Same shape as haunting; different recipe type.
+
+### Magnetization (Create: Powergrid)
+
+- Tab icon: Powergrid electromagnet.
+- Requires: Create: Powergrid; always exported as `event.custom(...)`.
+- JSON type: `powergrid:magnetization`.
+- Input: one item; output: expanding chance group with counts.
+
+### Seething / Sanding / Dragon Breathing (Create: Dreams and Desires)
+
+- Tab icons: fan seething catalyst, fan sanding catalyst, dragon breathing sail.
+- Requires: Create: Dreams and desires; always exported as `event.custom(...)`
+  because the mod has no KubeJS recipe schema.
+- JSON types: `dndesires:seething`, `dndesires:sanding`,
+  `dndesires:dragon_breathing`.
+- Layout matches splashing/haunting: expanding input group with counts and an
+  expanding chance output group.
 
 ### Bulk smelting / bulk blasting (“обжарка и плавка”)
 

@@ -51,6 +51,50 @@ def result_json(ing: Ingredient) -> dict:
     return data
 
 
+class RequiresBadge(ctk.CTkFrame):
+    """Outlined plaque listing the mods a recipe depends on."""
+
+    def __init__(
+        self,
+        master,
+        mods: tuple[str, ...],
+        icon: Path | None = None,
+    ):
+        super().__init__(
+            master,
+            fg_color=COLORS["panel_alt"],
+            border_width=1,
+            border_color=COLORS["slot_border"],
+            corner_radius=8,
+        )
+        self._icon_image = self._load_icon(icon)
+        column = 0
+        if self._icon_image is not None:
+            ctk.CTkLabel(self, text="", image=self._icon_image).grid(
+                row=0, column=0, padx=(9, 5), pady=4
+            )
+            column = 1
+        ctk.CTkLabel(
+            self,
+            text=f"requires {', '.join(mods)}",
+            text_color=COLORS["text_muted"],
+            font=("DejaVu Sans", 9, "bold"),
+        ).grid(row=0, column=column, padx=(0, 10), pady=4)
+
+    @staticmethod
+    def _load_icon(path: Path | None):
+        if path is None:
+            return None
+        try:
+            from PIL import Image
+
+            with Image.open(path) as source:
+                image = source.convert("RGBA")
+            return ctk.CTkImage(light_image=image, dark_image=image, size=(18, 18))
+        except Exception:
+            return None
+
+
 def custom_body(
     event_var: str,
     recipe_type: str,
@@ -147,6 +191,15 @@ class CreateEditorBase(RecipeEditor):
         """True when Create recipes should be exported as raw JSON."""
         return str(getattr(self.ctx.app, "create_export_mode", "addon")) == "custom"
 
+    def build_requires(self) -> int:
+        """Add the requires plaque and return the number of occupied rows."""
+        mods = tuple(getattr(self.module, "requires", ()) or ())
+        if not mods:
+            return 0
+        badge = RequiresBadge(self, mods, getattr(self.module, "requires_icon", None))
+        badge.grid(row=0, column=0, sticky="w", padx=22, pady=(12, 0))
+        return 1
+
     def body(self, **extra) -> str:
         raise NotImplementedError
 
@@ -179,8 +232,9 @@ class SimpleProcessEditor(CreateEditorBase):
 
     def _build(self) -> None:
         self.grid_columnconfigure(0, weight=1)
+        offset = self.build_requires()
         top = ctk.CTkFrame(self, fg_color="transparent")
-        top.grid(row=0, column=0, padx=22, pady=(22, 8))
+        top.grid(row=offset, column=0, padx=22, pady=(22, 8))
 
         in_frame = ctk.CTkFrame(top, fg_color="transparent")
         in_frame.grid(row=0, column=0)
@@ -233,7 +287,7 @@ class SimpleProcessEditor(CreateEditorBase):
         self.output_group.pack(anchor="w")
 
         options = ctk.CTkFrame(self, fg_color="transparent")
-        options.grid(row=1, column=0, pady=(4, 16))
+        options.grid(row=offset + 1, column=0, pady=(4, 16))
         if self.module.default_ticks is not None:
             ctk.CTkLabel(
                 options,
@@ -249,7 +303,7 @@ class SimpleProcessEditor(CreateEditorBase):
             )
             self.time.pack(side="left")
         self.hint("Chance: Alt+wheel. Count: wheel. RMB a slot for exact values.").grid(
-            row=2, column=0, pady=(0, 14)
+            row=offset + 2, column=0, pady=(0, 14)
         )
 
     def _ingredients(self) -> list[Ingredient]:
@@ -276,7 +330,7 @@ class SimpleProcessEditor(CreateEditorBase):
             if self.time is not None and self.time.get_ticks() is not None
             else None
         )
-        if self.use_custom():
+        if self.module.custom_only or self.use_custom():
             extra = {}
             if ticks is not None:
                 extra["processing_time"] = ticks
@@ -339,6 +393,9 @@ class SimpleProcessModule(RecipeModule):
     max_inputs = 1
     input_count = False
     default_ticks = None
+    # Mods without a KubeJS recipe schema must always use event.custom(...),
+    # even when the global Create export mode is "native addon".
+    custom_only = False
     create_class = SimpleProcessEditor
 
     def create_editor(self, parent, ctx: EditorContext) -> RecipeEditor:
@@ -347,6 +404,7 @@ class SimpleProcessModule(RecipeModule):
 
 __all__ = [
     "CreateEditorBase",
+    "RequiresBadge",
     "SimpleProcessEditor",
     "SimpleProcessModule",
     "custom_body",

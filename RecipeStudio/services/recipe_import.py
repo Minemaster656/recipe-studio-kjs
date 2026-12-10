@@ -629,8 +629,16 @@ _CREATE_TYPES = {
     "filling": "create.filling",
     "emptying": "create.emptying",
     "deploying": "create.deploying",
+    "item_application": "create.item_application",
     "mechanical_crafting": "create.mechanical_crafting",
     "sequenced_assembly": "create.sequenced_assembly",
+}
+
+_EXTERNAL_SIMPLE_TYPES = {
+    "powergrid:magnetization": "powergrid.magnetization",
+    "dndesires:seething": "dndesires.seething",
+    "dndesires:sanding": "dndesires.sanding",
+    "dndesires:dragon_breathing": "dndesires.dragon_breathing",
 }
 
 _CREATE_SIMPLE = {
@@ -641,6 +649,7 @@ _CREATE_SIMPLE = {
     "create.sandpaper",
     "create.splashing",
     "create.haunting",
+    *_EXTERNAL_SIMPLE_TYPES.values(),
 }
 
 _ORE_EXCAVATION_TYPES = {
@@ -660,6 +669,8 @@ _CREATE_NATIVE_TYPES = {
 
 
 def _module_for_type(recipe_type: str) -> str | None:
+    if recipe_type in _EXTERNAL_SIMPLE_TYPES:
+        return _EXTERNAL_SIMPLE_TYPES[recipe_type]
     if ":" not in recipe_type:
         return None
     namespace, name = recipe_type.split(":", 1)
@@ -686,6 +697,9 @@ def _type_for_module(module_id: str) -> str | None:
     for name, candidate in _CREATE_TYPES.items():
         if candidate == module_id:
             return f"create:{name}"
+    for recipe_type, candidate in _EXTERNAL_SIMPLE_TYPES.items():
+        if candidate == module_id:
+            return recipe_type
     return None
 
 
@@ -941,6 +955,52 @@ def _simple_create_from_json(
             ),
         },
         "KubeJS JSON",
+        warnings,
+    )
+
+
+def _item_application_from_json(data: dict, warnings: list[str]) -> ImportedRecipe:
+    ingredients = [
+        _ingredient_dict(value, warnings=warnings)
+        for value in _as_list(data.get("ingredients"))
+    ]
+    if len(ingredients) < 2:
+        raise RecipeImportError(
+            "Item Application ожидает базовый предмет и применяемый предмет"
+        )
+    return ImportedRecipe(
+        "create.item_application",
+        {
+            "base": ingredients[0],
+            "addition": ingredients[1],
+            "outputs": _ingredient_dicts(
+                data.get("results", data.get("result")),
+                output=True,
+                warnings=warnings,
+            ),
+        },
+        "KubeJS JSON",
+        warnings,
+    )
+
+
+def _item_application_from_call(args: list[Any], warnings: list[str]) -> ImportedRecipe:
+    if len(args) < 2:
+        raise RecipeImportError("Create item_application ожидает results и ingredients")
+    values = args[1] if isinstance(args[1], (list, tuple)) else args[1:]
+    values = list(values)
+    if len(values) < 2:
+        raise RecipeImportError(
+            "Item Application ожидает базовый предмет и применяемый предмет"
+        )
+    return ImportedRecipe(
+        "create.item_application",
+        {
+            "base": _ingredient_dict(values[0], warnings=warnings),
+            "addition": _ingredient_dict(values[1], warnings=warnings),
+            "outputs": _ingredient_dicts(args[0], output=True, warnings=warnings),
+        },
+        "KubeJS native",
         warnings,
     )
 
@@ -1331,6 +1391,8 @@ def _create_from_json(
         return _emptying_from_json(data, warnings)
     if name == "deploying":
         return _deploying_from_json(data, warnings)
+    if name == "item_application":
+        return _item_application_from_json(data, warnings)
     if name == "mechanical_crafting":
         return _mechanical_from_json(data, warnings)
     if name == "sequenced_assembly":
@@ -1982,6 +2044,8 @@ def _from_call(call: _Call, warnings: list[str]) -> ImportedRecipe | None:
         return _emptying_from_call(args, warnings)
     if module_id == "create.deploying":
         return _deploying_from_call(args, methods, warnings)
+    if module_id == "create.item_application":
+        return _item_application_from_call(args, warnings)
     if module_id == "create.mechanical_crafting":
         return _mechanical_from_call(args, warnings)
     if module_id == "create.sequenced_assembly":
