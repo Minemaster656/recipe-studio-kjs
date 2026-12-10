@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import tkinter as tk
 from typing import Callable
 
@@ -35,6 +36,18 @@ FINITE_MODES = {
     "never": "alwaysInfinite",
     "always": "alwaysFinite",
 }
+
+
+def vein_name_literal(name: str, *, translate: bool = False) -> str:
+    """Return the KubeJS literal for a vein's display name.
+
+    Create: Ore Excavation reads the name through ``ComponentSerialization.CODEC``,
+    so it must be a JSON text component (``'{"text": "Iron Vein"}'``), not a bare
+    string.  A bare string makes the codec throw ``MalformedJsonException`` and
+    the vein recipe is rejected, so nothing generates in the world.
+    """
+    payload = {"translate": name} if translate else {"text": name}
+    return quote(json.dumps(payload, ensure_ascii=False))
 
 
 def _label(master, text: str, bold: bool = False) -> ctk.CTkLabel:
@@ -237,11 +250,7 @@ class VeinEditorBase(CreateEditorBase):
 
     def vein_code(self, event_var: str = "event") -> str:
         name = self.name_var.get().strip() or self.default_name
-        name_literal = (
-            f"Text.translate({quote(name)})"
-            if self.translate_var.get()
-            else quote(name)
-        )
+        name_literal = vein_name_literal(name, translate=self.translate_var.get())
         icon = item_literal(self.icon.ingredient) or quote(self.default_icon)
         body = f"{event_var}.recipes.createoreexcavation.vein({name_literal}, {icon})"
 

@@ -9,6 +9,7 @@ from RecipeStudio.recipes.create.common import (
     ingredient_json,
     result_json,
 )
+from RecipeStudio.recipes.createoreexcavation.common import vein_name_literal
 
 
 def item(item_id: str, count: int = 1) -> Ingredient:
@@ -48,6 +49,25 @@ class CustomBodyTests(unittest.TestCase):
     def test_result_chance(self):
         result = result_json(Ingredient(kind="item", id="create:zinc_nugget", chance=0.5))
         self.assertEqual(result, {"id": "create:zinc_nugget", "chance": 0.5})
+
+
+class VeinNameTests(unittest.TestCase):
+    def test_text_component_is_json(self):
+        self.assertEqual(
+            vein_name_literal("Test Vein"), '\'{"text": "Test Vein"}\''
+        )
+
+    def test_translate_component_is_json(self):
+        self.assertEqual(
+            vein_name_literal("block.minecraft.iron_ore", translate=True),
+            '\'{"translate": "block.minecraft.iron_ore"}\'',
+        )
+
+    def test_single_quote_is_escaped_for_js(self):
+        literal = vein_name_literal("Bob's vein")
+        self.assertTrue(literal.startswith("'"))
+        self.assertTrue(literal.endswith("'"))
+        self.assertIn("Bob\\'s vein", literal)
 
 
 class ExportModeTests(unittest.TestCase):
